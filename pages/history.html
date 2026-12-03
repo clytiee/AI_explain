@@ -166,8 +166,15 @@
     .panel-toggle:hover .panel-toggle-state { color: var(--primary); }
     /* 折叠条右端：钉住按钮 */
     .opts.panel-row { position: relative; }
-    /* 样式设置独立成块 */
-    .style-card { padding: 12px 16px; }
+    /* 样式设置独立成块：外观与工具栏一致（固定面板样式，不跟随记录卡片的 --card-* 变量） */
+    .style-card {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+    }
     .style-card[hidden] { display: none !important; }
     /* 「更多」展开的区块：与外层同一套 flex 排布 */
     .opt-more {
@@ -827,7 +834,7 @@
     </div>
 
     <!-- 样式设置单独成块：点工具栏「样式」按钮显示/隐藏，与「设置」互斥 -->
-    <div id="styleArea" class="card style-card" hidden>
+    <div id="styleArea" class="style-card" hidden>
       <div class="opts opt-panel" id="stylePanel">
       <span class="seg" id="fontScopeBar" title="切换要调整字体的区域">
         <button type="button" class="seg-btn active" data-scope="main">主文</button>

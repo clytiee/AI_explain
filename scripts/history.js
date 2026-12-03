@@ -1864,6 +1864,96 @@ function darkPrintCss(id) {
   );
 }
 
+// 深色模板的历史页「外壳」深色化：模板 css 只作用于 #list，而 body 背景、工具栏、设置区、
+// 弹窗、分页、悬浮钮在 pages/history.html 里写死浅色，切到深色模板后会留一片浅色很割裂。
+// 这里按模板色板统一覆盖，只注入历史页（ensureTemplateStyle）；导出页 body 已由
+// templateExportPageCss 整页设深色且没有这些控件，打印另有 darkPrintCss 负责。
+const DARK_SHELL_PALETTES = {
+  dark: { bg: "#0f1115", panel: "#1a1d24", field: "#23262f", line: "#2e3340", muted: "#9aa3b2", text: "#e5e7eb", accent: "#a5b4fc", accentSoft: "rgba(165,180,252,.16)" },
+  warmdark: { bg: "#1c1a17", panel: "#26231e", field: "#2f2b24", line: "#38332b", muted: "#c9bda6", text: "#e8dcc4", accent: "#d6c9b0", accentSoft: "rgba(214,201,176,.16)" },
+  terminal: { bg: "#12161a", panel: "#171c21", field: "#1e262c", line: "#2b343b", muted: "#8a99a5", text: "#c8d1d9", accent: "#7fd0a8", accentSoft: "rgba(127,208,168,.16)" },
+};
+
+function darkShellCss(id) {
+  const c = DARK_SHELL_PALETTES[id];
+  if (!c) return "";
+  const s = 'body[data-tpl="' + id + '"]';
+  const fieldSel =
+    s + " .search," + s + " .opts select," + s + ' .opts input[type="text"],' +
+    s + ' .opts input[type="date"],' + s + ' .opts input[type="datetime-local"],' +
+    s + ' .opts input[type="color"],' + s + " .page-input," + s + " .modal textarea";
+  const btnSel =
+    s + " .reset-btn," + s + " .btn-mini," + s + " .tag-mode-btn," +
+    s + " .tpl-btn," + s + " .seg-btn," + s + " .page-btn";
+  return (
+    // 变量先换：--text/--muted/--border 影响外壳的文字与边框（#list 内颜色由模板写死，不受影响）
+    s + "{" +
+      "background:" + c.bg + ";color:" + c.text + ";" +
+      "--text:" + c.text + ";--muted:" + c.muted + ";--border:" + c.line + ";" +
+      "--primary-soft:rgba(129,140,248,.18)}" +
+    s + " h1{color:" + c.text + "}" +
+    // 工具栏 / 设置区主卡 / 样式区：三者同为固定面板样式（样式区已脱离 .card，不跟 --card-* 变量），
+    // 深色统一用同一条规则覆盖；工具栏内嵌的 opts 行本就透明，不动。
+    s + " .toolbar," + s + " #settingsArea>.opts-group," + s + " #styleArea{" +
+      "background:" + c.panel + ";border-color:" + c.line + ";box-shadow:none;color:" + c.text + "}" +
+    // 面板本体是 .opts（基础样式写死 rgba(255,255,255,.7) 白底），改为透明随外层深色
+    s + " #stylePanel," + s + " #styleArea .opt-panel{" +
+      "background:transparent;border:0;box-shadow:none}" +
+    // 面板里几处写死的浅色 hover 底 / 钉住激活态 / 色块边框
+    s + " .seg-btn:hover:not(.active)," + s + " .pin-btn:hover," +
+    s + " .font-clear:hover{background:" + c.field + "}" +
+    s + ' .pin-btn[aria-pressed="true"]{color:' + c.accent + ";background:" + c.field + "}" +
+    s + " .bg-swatch{border-color:" + c.line + "}" +
+    // 输入框 / 下拉 / 色块 / 分页框 / 弹窗文本域
+    fieldSel + "{background:" + c.field + ";border-color:" + c.line + ";color:" + c.text + "}" +
+    // 普通按钮：深底 + 深框 + 亮字
+    btnSel + "{background:" + c.field + ";border-color:" + c.line + ";color:" + c.muted + "}" +
+    s + " .seg{background:" + c.field + ";border-color:" + c.line + "}" +
+    s + " .seg-btn+.seg-btn{border-left-color:" + c.line + "}" +
+    s + " button.ghost{color:" + c.accent + "}" +
+    s + " .seg-btn.active," + s + " .reset-btn:hover," + s + " .btn-mini:hover," +
+    s + " .tpl-btn:hover," + s + " .tag-mode-btn:not(.active):hover," +
+    s + " .panel-toggle:hover," + s + " .quick-link:hover{color:" + c.accent + "}" +
+    // 标签筛选按钮：原样式写死 #4338ca 紫字 / #6366f1 紫底，深底上难读且太跳。
+    // 未选中用弱化字 + 面板底；选中用「淡强调色底 + 强调色字」替代实心紫底白字。
+    s + " .tag-chip," + s + " .tag-mode-btn," + s + " .tag-chip-untagged{" +
+      "background:" + c.field + ";border-color:" + c.line + ";color:" + c.muted + "}" +
+    s + " .tag-chip:hover," + s + " .tag-chip-untagged:hover," +
+    s + " .tag-mode-btn:not(.active):hover{background:" + c.panel + ";color:" + c.accent + "}" +
+    s + " .tag-chip.active," + s + " .tag-mode-btn.active{background:" + c.accentSoft +
+      ";border-color:" + c.accent + ";color:" + c.accent + ";font-weight:600}" +
+    s + " .tag-chip.active:hover," + s + " .tag-mode-btn.active:hover{background:" + c.accentSoft + "}" +
+    s + " .tag-chip-untagged.active{background:" + c.muted + ";border-color:" + c.muted + ";color:" + c.bg + "}" +
+    // 设置 / 样式 / 只读 的选中态：原为实心紫底白字（ID 选择器写死，优先级高），
+    // 这里用同优先级 ID 覆盖，改为淡强调色底 + 强调色字，保留选中感但不再刺眼。
+    s + " #toggleSettings.is-on," + s + " #toggleStyle.is-on," + s + " #toggleReadonly.is-on{" +
+      "background:" + c.accentSoft + ";border-color:" + c.accent + ";color:" + c.accent +
+      ";box-shadow:none}" +
+    // 按来源聚合用的是 .active（.opts .reset-btn.active 写死紫字+淡紫底），同样覆盖
+    s + " #toggleAgg.active{" +
+      "background:" + c.accentSoft + ";border-color:" + c.accent + ";color:" + c.accent + "}" +
+    // 时间范围快捷项（当天/1天/1周/1月）：.opts.timebar .quick-link 写死紫字+淡紫底，
+    // 选中态 .quick-link.active 写死实心紫底白字，改用 accentSoft 底 + accent 字
+    s + " .opts.timebar .quick-link:hover{color:" + c.accent + ";background:" + c.field + "}" +
+    s + " .opts.timebar .quick-link.active," + s + " .opts.timebar .quick-link.active:hover{" +
+      "background:" + c.accentSoft + ";color:" + c.accent + ";font-weight:600}" +
+    // 悬浮圆钮
+    s + " .fab{background:" + c.panel + ";border-color:" + c.line + ";color:" + c.muted + ";box-shadow:none}" +
+    s + " .fab:hover{background:" + c.field + ";color:" + c.accent + ";border-color:" + c.accent + "}" +
+    // 弹窗
+    s + " .modal{background:" + c.panel + ";color:" + c.text + "}" +
+    s + " .modal-import-info{background:" + c.field + "}" +
+    s + " .font-suggest{background:" + c.panel + ";border-color:" + c.line + "}" +
+    s + " .export-status.ok{color:#4ade80}" + s + " .export-status.err{color:#f87171}" +
+    s + " #styleModified," + s + " .tpl-modified{color:#fbbf24}" +
+    // 分隔线 / 字段改动红点的白圈 / 日历图标
+    s + " .opts-sep," + s + " #settingsArea .opts-group>.opts+.opts:not([hidden]){border-top-color:" + c.line + "}" +
+    s + " .field-mod::after{box-shadow:0 0 0 1px " + c.panel + "}" +
+    s + ' input[type="date"]::-webkit-calendar-picker-indicator,' +
+    s + ' input[type="datetime-local"]::-webkit-calendar-picker-indicator{filter:invert(.8)}'
+  );
+}
+
 // 明细主文（多行选中原文）：各模板的 .item-main 底色差别很大，通用底色会难看，
 // 所以这里给每个模板单独一份「淡版」：底色和左边线变淡，文字颜色沿用模板原色。
 // 只在渲染层的独立类上生效，不改动各模板已有的 .item-main 规则。
@@ -1945,6 +2035,9 @@ function ensureTemplateStyle() {
   style.id = "tplStyle";
   style.textContent =
     STYLE_TEMPLATES.map((t) => t.css).join("\n") +
+    "\n" +
+    // 深色模板：body/工具栏/设置区等外壳同步变深（模板 css 本身只管 #list）
+    STYLE_TEMPLATES.map((t) => darkShellCss(t.id)).join("\n") +
     "\n" +
     STYLE_TEMPLATES.map((t) => mainDimCss(t.id)).join("\n") +
     "\n" +
