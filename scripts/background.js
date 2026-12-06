@@ -905,7 +905,19 @@ function createContextMenus() {
       title: "打开历史记录",
       contexts: ["action"],
     });
+    // 菜单建完再刷状态：菜单项不存在时 contextMenus.update 会失败，
+    // 图标与两个开关的标题也就停在 manifest 默认值上
+    refreshUiState();
   });
+}
+
+// 把存储里的开关状态落到工具栏图标和右键菜单标题上。
+// 必须每次后台启动都跑：MV3 的 Service Worker 会被回收，浏览器重启后是全新实例，
+// 只在 onInstalled 里调的话，暂停/摘录/高亮的图标与菜单标题会一直是默认值。
+async function refreshUiState() {
+  await setActionState();
+  await updateExtractMenu();
+  await updateHighlightMenu();
 }
 // 后台每次启动都重建一次：解包扩展「重新加载」不一定触发 onInstalled，
 // 只在 onInstalled 里建的话，新加的菜单项要等下次装/升级才出现
@@ -918,10 +930,8 @@ chrome.runtime.onInstalled.addListener((details) => {
       if (res[HIGHLIGHT_KEY] === null) chrome.storage.local.set({ [HIGHLIGHT_KEY]: true });
     });
   }
+  // createContextMenus 建完菜单会顺带刷新图标与两个开关的标题
   createContextMenus();
-  setActionState(); // 初始化图标状态（暂停/正常）
-  updateExtractMenu(); // 初始化摘录模式菜单标题
-  updateHighlightMenu(); // 初始化高亮划词菜单标题
   pullSettingsFromSync(); // 新装/更新后把账号里已有的设置拉下来
 });
 
