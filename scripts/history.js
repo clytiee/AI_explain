@@ -1045,6 +1045,9 @@ const STYLE_TEMPLATES = [
     id: "quote",
     name: "引用",
     desc: "无卡片底色，原文加引文竖线",
+    // flat：记录没有卡片底板（卡片透明、无边框），下方看起来是一整块底色板，
+    // 外壳（工具栏/设置区/样式区）要按满宽与底色板对齐，见 flatShellCss()
+    flat: true,
     css:
       'body[data-tpl="quote"] #list{background:#fff}' +
       'body[data-tpl="quote"] .card{background:transparent;border:0;border-bottom:1px dashed #e5e7eb;' +
@@ -1066,6 +1069,7 @@ const STYLE_TEMPLATES = [
     id: "compact",
     name: "紧凑",
     desc: "无卡片、细分隔线、释义两行截断",
+    flat: true,
     css:
       'body[data-tpl="compact"] #list{background:#fff}' +
       'body[data-tpl="compact"] .card{background:transparent;border:0;border-bottom:1px solid #eef0f4;' +
@@ -1153,6 +1157,7 @@ const STYLE_TEMPLATES = [
     id: "news",
     name: "报纸",
     desc: "双线分隔、衬线标题、正文双栏",
+    flat: true,
     css:
       'body[data-tpl="news"] #list{background:#fbfaf7}' +
       'body[data-tpl="news"] .card{background:transparent;border:0;border-top:3px double #cfcbc2;' +
@@ -1325,6 +1330,7 @@ const STYLE_TEMPLATES = [
     id: "legal",
     name: "美式拍纸簿",
     desc: "淡黄纸 + 蓝横线 + 左侧淡红边线",
+    flat: true,
     css:
       'body[data-tpl="legal"] #list{background:#fdf6c8}' +
       // 卡片无底色，左侧红色边线用伪元素画，不占排版空间
@@ -2028,6 +2034,14 @@ function aggSepCss(id) {
   );
 }
 
+// 外壳宽度跟随模板：有卡片底板的模板，外壳左右缩进 16px 与卡片对齐（--shell-inset 默认值）；
+// 无卡片的模板（flat）下方看成整块底色板，缩进改成 0，和底色板同宽，否则会显得窄一截
+function flatShellCss(id) {
+  const t = STYLE_TEMPLATES.find((x) => x.id === id);
+  if (!t || !t.flat) return "";
+  return 'body[data-tpl="' + id + '"]{--shell-inset:0px}';
+}
+
 // 把模板样式注入历史页（一次即可，切换靠 body 上的 data-tpl）
 function ensureTemplateStyle() {
   if (document.getElementById("tplStyle")) return;
@@ -2042,6 +2056,8 @@ function ensureTemplateStyle() {
     STYLE_TEMPLATES.map((t) => mainDimCss(t.id)).join("\n") +
     "\n" +
     STYLE_TEMPLATES.map((t) => aggSepCss(t.id)).join("\n") +
+    "\n" +
+    STYLE_TEMPLATES.map((t) => flatShellCss(t.id)).join("\n") +
     "\n" +
     LAYOUT_CSS +
     "\n" +

@@ -7,6 +7,9 @@
   <style>
     :root {
       --primary: #4f46e5;
+      /* 插件外壳（工具栏 / 设置区 / 样式区）相对 .wrap 的左右缩进，取值等于 #list 的内边距，
+         这样外壳卡片与记录区里的卡片左右边缘完全对齐、宽度一致 */
+      --shell-inset: 16px;
       --primary-soft: rgba(99, 102, 241, 0.12);
       --border: #e5e7eb;
       --text: #1f2937;
@@ -74,7 +77,8 @@
       border: 1px solid rgba(255, 255, 255, 0.6);
       border-radius: 16px;
       padding: 14px 16px;
-      margin-bottom: 16px;
+      /* 左右留 16px：与记录区那张底色板里的卡片同宽（#list 内边距 16px + 卡片贴边），三块卡片左右边缘对齐 */
+      margin: 0 var(--shell-inset) 16px;
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
     }
     .toolbar > button, .toolbar .count { flex: 0 0 auto; }
@@ -172,7 +176,7 @@
       border: 1px solid rgba(255, 255, 255, 0.6);
       border-radius: 16px;
       padding: 14px 16px;
-      margin-bottom: 16px;
+      margin: 0 var(--shell-inset) 16px;
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
     }
     .style-card[hidden] { display: none !important; }
@@ -399,8 +403,8 @@
       font-family: var(--font-family);
       color: var(--font-color);
     }
-    /* 设置区与记录列表之间留一点间隔 */
-    #settingsArea { margin-bottom: 14px; }
+    /* 设置区与记录列表之间留一点间隔；左右与记录卡片对齐 */
+    #settingsArea { margin: 0 var(--shell-inset) 14px; }
     #list:empty { display: none; }
 
     .card {
